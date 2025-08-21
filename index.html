@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharma Company Insights Dashboard</title>
+    <!-- Chart.js for charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Chart.js plugin for Radar chart datalabels (optional) -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <!-- Leaflet for interactive map -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Plotly for optional 3D and interactive charts -->
+    <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+    <style>
+        /* Global styles */
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0b1939;
+            color: #e3e8f0;
+            overflow-y: auto;
+        }
+        .dashboard-container {
+            display: flex;
+        }
+        /* Sidebar styles */
+        .sidebar {
+            width: 240px;
+            background-color: #091633;
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            overflow-y: auto;
+            color: #9bb0d3;
+        }
+        .sidebar h2 {
+            font-size: 20px;
+            text-align: center;
+            color: #79a8ff;
+            margin-bottom: 24px;
+        }
+        .nav-link {
+            padding: 12px 24px;
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            transition: background 0.3s;
+        }
+        .nav-link:hover {
+            background-color: #142d5c;
+            color: #ffffff;
+        }
+        .nav-link.active {
+            background-color: #21457a;
+            color: #ffffff;
+        }
+        /* Main content styles */
+        .main {
+            margin-left: 240px;
+            padding: 20px;
+            width: calc(100% - 240px);
+        }
+        .top-metrics {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .metric-card {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .metric-title {
+            font-size: 14px;
+            color: #a1b3d1;
+            margin-bottom: 4px;
+        }
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        /* Grid layout for charts */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            grid-auto-rows: 320px;
+            grid-gap: 20px;
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            padding: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            position: relative;
+            /* 3D effect */
+            transform-style: preserve-3d;
+            transform: perspective(800px) rotateX(0deg);
+            transition: transform 0.5s ease, box-shadow 0.5s ease;
+        }
+
+        .card:hover {
+            transform: perspective(800px) rotateX(5deg) translateZ(10px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        .card h3 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: #79a8ff;
+        }
+        .chart-container {
+            width: 100%;
+            height: calc(100% - 30px);
+            position: relative;
+        }
+        /* Tooltip overlay to show metric details */
+        .tooltip-overlay {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            right: 8px;
+            background: rgba(0,0,0,0.6);
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #f0f4fc;
+            display: none;
+        }
+        /* Map container style */
+        #map {
+            width: 100%;
+            height: calc(100% - 30px);
+            border-radius: 10px;
+        }
+        /* Responsive adjustments */
+        @media (max-width: 800px) {
+            .top-metrics {
+                flex-direction: column;
+            }
+        }
+    </style>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style id="premium-theme">
+:root{
+  --text:#e9eefc; --sub:#b8c1e3; --stroke:rgba(255,255,255,.18);
+  --accent:#79a8ff; --accent2:#6effc4; --accent3:#ff78c8; --accent4:#ffd166;
+}
+body{
+  font-family:'Poppins', system-ui, Segoe UI, Roboto, Arial, sans-serif;
+  background: radial-gradient(1200px 800px at 15% 15%, #0b1535 0%, #070a1d 40%, #060814 100%) !important;
+  color:var(--text);
+}
+#aurora{
+  position:fixed; inset:0; z-index:-2;
+  background:
+    radial-gradient(1200px 800px at 15% 15%, rgba(110,255,196,.18), transparent 55%),
+    radial-gradient(900px 700px at 85% 25%, rgba(121,168,255,.18), transparent 60%),
+    radial-gradient(900px 1000px at 50% 85%, rgba(255,120,200,.18), transparent 60%);
+  animation: auroraShift 28s linear infinite;
+}
+@keyframes auroraShift { 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(360deg)} }
+#particles{ position:fixed; inset:0; z-index:-1; pointer-events:none; }
+.sidebar{
+  background: linear-gradient(180deg, rgba(7,13,35,.75), rgba(7,13,35,.55)) !important;
+  border-right:1px solid var(--stroke);
+  box-shadow: 0 0 24px rgba(121,168,255,.14);
+}
+.sidebar h2{ color:var(--accent); letter-spacing:.5px }
+.nav-link{
+  background:rgba(255,255,255,.06); border:1px solid transparent; border-radius:12px; margin-bottom:10px; transition: .2s ease;
+}
+.nav-link:hover{ background:rgba(121,168,255,.14); box-shadow:0 0 12px rgba(121,168,255,.35); transform: translateX(3px); }
+.nav-link.active{
+  background:linear-gradient(90deg, rgba(121,168,255,.25), rgba(110,255,196,.18));
+  border-color:var(--stroke); box-shadow:0 0 18px rgba(110,255,196,.25);
+}
+.card{
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06)) !important;
+  border:1px solid var(--stroke);
+  border-radius:18px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35), 0 0 22px rgba(121,168,255,.18);
+  transform-style: preserve-3d;
+}
+.card:hover{
+  transform: translateY(-6px);
+  box-shadow: 0 14px 36px rgba(0,0,0,.4), 0 0 30px rgba(121,168,255,.28);
+}
+.card h3{ color:var(--accent) !important; letter-spacing:.2px }
+.metric-card{
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.08)) !important;
+  border:1px solid var(--stroke); border-radius:16px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.04);
+  position: relative; overflow:hidden;
+}
+.metric-card::after{
+  content:""; position:absolute; inset:-120% -120% auto -120%;
+  height:60%; background: linear-gradient(65deg, transparent, rgba(255,255,255,.18), transparent 60%);
+  transform: rotate(8deg); animation: shine 7s linear infinite;
+}
+@keyframes shine { 0%{transform: translateX(-30%) rotate(8deg)} 100%{ transform: translateX(30%) rotate(8deg)} }
+.metric-title{ color:var(--sub) !important; font-weight:500 }
+.metric-value{ font-size:22px !important; font-weight:600 }
+.chart-container{ border-radius:12px; overflow:hidden }
+.tooltip-overlay{ backdrop-filter: blur(10px); border:1px solid var(--stroke); background: rgba(6,8,20,.75) !important; }
+.top-metrics{ gap:16px }
+.chart-grid{ gap:16px }
+
+.brand{
+  display:flex; align-items:center; gap:10px; 
+  padding:10px 12px; margin:6px 12px 18px 12px;
+  border:1px solid var(--stroke); border-radius:14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06));
+  box-shadow: 0 0 22px rgba(121,168,255,.18), inset 0 0 0 1px rgba(255,255,255,.04);
+}
+.brand-img{ height:28px; filter: drop-shadow(0 0 10px rgba(121,168,255,.35)); }
+.brand-title{ font-weight:600; letter-spacing:.2px; color:var(--text) }
+@media (max-width: 840px){
+  .brand{ justify-content:center; }
+  .brand-title{ font-size:14px }
+}
+
+</style>
+</head>
+<body>
+  <div id="aurora"></div>
+  <canvas id="particles"></canvas>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            
+<div class="brand">
+  <img class="brand-img" src="data:image/png;base64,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" alt="Dr. Reddy's logo" />
+  <div class="brand-title">Dr. Reddy’s Dashboard</div>
+</div>
+
+            <a href="#" class="nav-link active">Overview</a>
+            <a href="#" class="nav-link">Financials</a>
+            <a href="#" class="nav-link">Geography</a>
+            <a href="#" class="nav-link">Ratios</a>
+            <a href="#" class="nav-link">Trends</a>
+        </aside>
+
+        <!-- Main content -->
+        <div class="main">
+            <!-- Top metrics row -->
+            <div class="top-metrics">
+                <div class="metric-card">
+                    <div class="metric-title">Authorized Capital</div>
+                    <div class="metric-value">₹145.0 Cr</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Paid-Up Capital</div>
+                    <div class="metric-value">₹83.46 Cr</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Revenue Range</div>
+                    <div class="metric-value">>₹5000 Cr</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Status</div>
+                    <div class="metric-value">Active</div>
+                </div>
+            </div>
+
+            <!-- Charts grid -->
+            <div class="chart-grid">
+                <!-- Capital & Assets Distribution Chart -->
+                <div class="card" id="capital-card">
+                    <h3>Capital & Assets Distribution</h3>
+                    <div class="chart-container"><canvas id="capitalChart"></canvas></div>
+                    <div class="tooltip-overlay" id="capital-tooltip"></div>
+                </div>
+
+                <!-- Key Ratio Metrics Radar Chart -->
+                <div class="card" id="ratio-card">
+                    <h3>Key Ratio Metrics</h3>
+                    <div class="chart-container"><canvas id="ratioChart"></canvas></div>
+                    <div class="tooltip-overlay" id="ratio-tooltip"></div>
+                </div>
+
+                <!-- Growth Metrics 3D Bar Chart -->
+                <div class="card" id="growth-card">
+                    <h3>Growth Metrics</h3>
+                    <!-- Use a div for Plotly 3D bar chart instead of canvas -->
+                    <div class="chart-container"><div id="growthPlot" style="width:100%; height:100%;"></div></div>
+                    <div class="tooltip-overlay" id="growth-tooltip"></div>
+                </div>
+
+                <!-- Investment & Profitability 3D Bar Chart -->
+                <div class="card" id="investment-card">
+                    <h3>Profitability & Ratios</h3>
+                    <div class="chart-container"><div id="investmentPlot" style="width:100%; height:100%;"></div></div>
+                    <div class="tooltip-overlay" id="investment-tooltip"></div>
+                </div>
+
+                <!-- Operational Footprint Map -->
+                <div class="card" id="map-card">
+                    <h3>Operational Footprint</h3>
+                    <div class="chart-container" style="height: calc(100% - 30px);"><div id="map"></div></div>
+                    <div class="tooltip-overlay" id="map-tooltip"></div>
+                </div>
+
+                <!-- Assets & Liabilities Trends Chart -->
+                <div class="card" id="trends-card">
+                    <h3>Assets & Liabilities Trends</h3>
+                    <div class="chart-container"><canvas id="trendChart"></canvas></div>
+                    <div class="tooltip-overlay" id="trend-tooltip"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data for the dashboard (Dr. Reddy's example). Replace with desired pharma company data from Tofler if available.
+        const metrics = {
+            authorized: 145.0,
+            paidUp: 83.46,
+            revenueRange: 5000,
+            status: 'Active'
+        };
+
+        // Ratio metrics values
+        const ratioMetrics = {
+            'Gross Margin': 4.03,
+            'Operating Margin': 5.57,
+            'Net Profit Margin': 6.46,
+            'Return on Equity': 5.15,
+            'ROCE': 4.65,
+            'Debt to Equity': 0.03
+        };
+
+        // Growth metrics percentage change values (YoY)
+        const growthMetrics = {
+            'Total Revenue': 15.91,
+            'EBITDA': 40.61,
+            'Net Profit': 66.18,
+            'Net Worth': 18.40,
+            'Borrowings': 118233.33,
+            'Assets': 19.64
+        };
+
+        // Profitability & ratios for bar chart (we will replicate ratioMetrics but convert to bar form). We can also add profit margin, ROE etc.
+        const profitabilityMetrics = {
+            'Gross Margin': 4.03,
+            'Operating Margin': 5.57,
+            'Net Profit Margin': 6.46,
+            'ROE': 5.15,
+            'ROCE': 4.65,
+            'Debt to Equity': 0.03
+        };
+
+        // Capital & assets distribution (values in Cr). We'll include authorized capital, paid-up capital, revenue range (>5000), and Assets (net increase?). We'll set assets to 5000*0.1964? Wait actual assets value is 38863.8? We'll use last year's asset value from TOT: 38863.8 (Total liabilities?). For demonstration, we can use assets value as 38,864 (i.e., total liabilities). We'll highlight difference. Let's compute appropr.
+        const capitalData = {
+            labels: ['Authorized', 'Paid-up', 'Revenue Range', 'Assets'],
+            values: [145.0, 83.46, 5000, 38863.8 / 10], // We scale assets for better visual (dividing by 10 to fit in chart). We'll mention in tooltip.
+        };
+
+        // 5-year series for assets & liabilities trends
+        const years = ['FY20','FY21','FY22','FY23','FY24'];
+        const reserves = [15515.7, 17558.5, 19129.2, 23202.8, 28171.4];
+        const borrowings = [1783.6, 2944.4, 3088.2, 1119.0, 1652.3];
+        const liabilities = [23225.3, 26616.8, 29746.9, 32285.1, 38863.8];
+        const eqCapital = [83.1, 83.2, 83.2, 83.3, 83.4];
+
+        // Setup Chart.js with dark theme configuration
+        Chart.defaults.font.family = 'Segoe UI, sans-serif';
+        Chart.defaults.color = '#e3e8f0';
+        Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(11, 25, 57, 0.8)';
+        Chart.defaults.plugins.legend.labels.color = '#a1b3d1';
+
+        // Capital & Assets Distribution Chart
+        const capCtx = document.getElementById('capitalChart').getContext('2d');
+        const capitalChart = new Chart(capCtx, {
+            type: 'bar',
+            data: {
+                labels: capitalData.labels,
+                datasets: [{
+                    label: 'Value (Cr)',
+                    data: capitalData.values,
+                    backgroundColor: ['#6effc4','#79a8ff','#ffd166','#ff78c8'],
+                    borderColor: ['#6effc4','#79a8ff','#ffd166','#ff78c8'],
+                    borderWidth: 1,
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        title: { display: true, text: '₹ Crores (scaled)' },
+                        beginAtZero: true,
+                        ticks: { color: '#a1b3d1' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    },
+                    x: {
+                        ticks: { color: '#a1b3d1' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.dataset.label || '';
+                                const value = context.raw;
+                                const idx = context.dataIndex;
+                                // Rescale assets to actual value for tooltip
+                                if (capitalData.labels[idx] === 'Assets') {
+                                    const actual = 38863.8;
+                                    return `${capitalData.labels[idx]}: ₹${actual.toFixed(1)} Cr`;
+                                }
+                                if (capitalData.labels[idx] === 'Revenue Range') {
+                                    return `${capitalData.labels[idx]}: >₹${value} Cr`;
+                                }
+                                return `${capitalData.labels[idx]}: ₹${value.toFixed(2)} Cr`;
+                            }
+                        }
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: function(evt, elements) {
+                    if (!elements.length) return;
+                    const idx = elements[0].index;
+                    const lbl = capitalData.labels[idx];
+                    let val;
+                    if (lbl === 'Assets') {
+                        val = `₹${(38863.8).toFixed(1)} Cr`;
+                    } else if (lbl === 'Revenue Range') {
+                        val = `>₹${capitalData.values[idx]} Cr`;
+                    } else {
+                        val = `₹${capitalData.values[idx].toFixed(2)} Cr`;
+                    }
+                    const overlay = document.getElementById('capital-tooltip');
+                    overlay.textContent = `${lbl}: ${val}`;
+                    overlay.style.display = 'block';
+                    clearTimeout(overlay._timeout);
+                    overlay._timeout = setTimeout(() => {
+                        overlay.style.display = 'none';
+                    }, 4000);
+                }
+            }
+        });
+
+        // Ratio Metrics Radar Chart
+        const ratioCtx = document.getElementById('ratioChart').getContext('2d');
+        const ratioChart = new Chart(ratioCtx, {
+            type: 'radar',
+            data: {
+                labels: Object.keys(ratioMetrics),
+                datasets: [{
+                    label: 'Value',
+                    data: Object.values(ratioMetrics),
+                    backgroundColor: 'rgba(121, 168, 255, 0.2)',
+                    borderColor: '#79a8ff',
+                    pointBackgroundColor: '#79a8ff',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#79a8ff',
+                    fill: true
+                }]
+            },
+            options: {
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(255,255,255,0.1)' },
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        pointLabels: { color: '#a1b3d1' },
+                        ticks: { showLabelBackdrop: false, color: '#a1b3d1' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.formattedValue}`;
+                            }
+                        }
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: function(evt, elements) {
+                    if (!elements.length) return;
+                    const idx = elements[0].index;
+                    const lbl = Object.keys(ratioMetrics)[idx];
+                    const val = Object.values(ratioMetrics)[idx];
+                    const overlay = document.getElementById('ratio-tooltip');
+                    overlay.textContent = `${lbl}: ${val}`;
+                    overlay.style.display = 'block';
+                    clearTimeout(overlay._timeout);
+                    overlay._timeout = setTimeout(() => {
+                        overlay.style.display = 'none';
+                    }, 4000);
+                }
+            }
+        });
+
+        // Growth Metrics 3D Bar Chart using Plotly
+        (function createGrowthPlot() {
+            const labels = Object.keys(growthMetrics);
+            const values = Object.values(growthMetrics);
+            // Plotly requires arrays for x, y, z; We'll use category indices for x, zeros for y, and values for z to create a 3D bar effect.
+            const x = labels.map((_, i) => i);
+            const y = labels.map(() => 0); // single row
+            const z = values;
+            const data = [
+                {
+                    type: 'bar3d',
+                    x: x,
+                    y: y,
+                    z: z,
+                    hovertext: labels.map((lbl, idx) => {
+                        const val = values[idx];
+                        if (lbl === 'Borrowings') {
+                            return `${lbl}: ${val.toLocaleString('en-IN')}% (due to low base in FY23)`;
+                        }
+                        return `${lbl}: ${val}%`;
+                    }),
+                    hoverinfo: 'text',
+                    marker: {
+                        color: values,
+                        colorscale: 'Magma',
+                        showscale: true
+                    }
+                }
+            ];
+            const layout = {
+                margin: { l: 0, r: 0, b: 20, t: 20 },
+                scene: {
+                    xaxis: { title: '', tickvals: x, ticktext: labels, tickfont: { color: '#a1b3d1' }, gridcolor: 'rgba(255,255,255,0.1)' },
+                    yaxis: { title: '', showticklabels: false, gridcolor: 'rgba(255,255,255,0.1)' },
+                    zaxis: { title: 'Change (%)', gridcolor: 'rgba(255,255,255,0.1)', tickfont: { color: '#a1b3d1' } },
+                    bgcolor: 'rgba(0,0,0,0)'
+                },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e3e8f0' }
+            };
+            Plotly.newPlot('growthPlot', data, layout, { displayModeBar: false, responsive: true });
+        })();
+
+        // Profitability & Ratios 3D Bar Chart using Plotly
+        (function createInvestmentPlot() {
+            const labels = Object.keys(profitabilityMetrics);
+            const values = Object.values(profitabilityMetrics);
+            const x = labels.map((_, i) => i);
+            const y = labels.map(() => 0);
+            const z = values;
+            const data = [
+                {
+                    type: 'bar3d',
+                    x: x,
+                    y: y,
+                    z: z,
+                    hovertext: labels.map((lbl, idx) => `${lbl}: ${values[idx]}`),
+                    hoverinfo: 'text',
+                    marker: {
+                        color: values,
+                        colorscale: 'Viridis',
+                        showscale: true
+                    }
+                }
+            ];
+            const layout = {
+                margin: { l: 0, r: 0, b: 20, t: 20 },
+                scene: {
+                    xaxis: { title: '', tickvals: x, ticktext: labels, tickfont: { color: '#a1b3d1' }, gridcolor: 'rgba(255,255,255,0.1)' },
+                    yaxis: { title: '', showticklabels: false, gridcolor: 'rgba(255,255,255,0.1)' },
+                    zaxis: { title: 'Value', gridcolor: 'rgba(255,255,255,0.1)', tickfont: { color: '#a1b3d1' } },
+                    bgcolor: 'rgba(0,0,0,0)'
+                },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#e3e8f0' }
+            };
+            Plotly.newPlot('investmentPlot', data, layout, { displayModeBar: false, responsive: true });
+        })();
+
+        // Assets & Liabilities Trends Chart (Line Chart)
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        const trendChart = new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: years,
+                datasets: [
+                    {
+                        label: 'Reserves',
+                        data: reserves,
+                        borderColor: '#79a8ff',
+                        backgroundColor: 'rgba(121,168,255,0.3)',
+                        fill: true,
+                        tension: 0.2
+                    },
+                    {
+                        label: 'Borrowings',
+                        data: borrowings,
+                        borderColor: '#ff78c8',
+                        backgroundColor: 'rgba(255,120,200,0.3)',
+                        fill: true,
+                        tension: 0.2
+                    },
+                    {
+                        label: 'Total Liabilities',
+                        data: liabilities,
+                        borderColor: '#6effc4',
+                        backgroundColor: 'rgba(110,255,196,0.3)',
+                        fill: true,
+                        tension: 0.2
+                    },
+                    {
+                        label: 'Equity Capital',
+                        data: eqCapital,
+                        borderColor: '#ffd166',
+                        backgroundColor: 'rgba(255,209,102,0.3)',
+                        fill: true,
+                        tension: 0.2
+                    }
+                ]
+            },
+            options: {
+                scales: {
+                    y: {
+                        title: { display: true, text: '₹ Crores' },
+                        beginAtZero: false,
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        ticks: { color: '#a1b3d1' }
+                    },
+                    x: {
+                        ticks: { color: '#a1b3d1' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#a1b3d1' }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ₹${context.raw.toLocaleString('en-IN')} Cr`;
+                            }
+                        }
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: function(evt, elements) {
+                    if (!elements.length) return;
+                    const point = elements[0];
+                    const dIndex = point.datasetIndex;
+                    const idx = point.index;
+                    const datasetLabel = trendChart.data.datasets[dIndex].label;
+                    const year = years[idx];
+                    const value = trendChart.data.datasets[dIndex].data[idx];
+                    const overlay = document.getElementById('trend-tooltip');
+                    overlay.textContent = `${datasetLabel} (${year}): ₹${value.toLocaleString('en-IN')} Cr`;
+                    overlay.style.display = 'block';
+                    clearTimeout(overlay._timeout);
+                    overlay._timeout = setTimeout(() => {
+                        overlay.style.display = 'none';
+                    }, 4000);
+                }
+            }
+        });
+
+        // Leaflet map initialization for operational footprint
+        const map = L.map('map', { zoomControl: false }).setView([21.0, 78.0], 4.5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+        // Add markers for Dr. Reddy's facilities (example). Add more if desired.
+        const locations = [
+            {
+                name: 'Headquarters (Hyderabad)',
+                coords: [17.4375, 78.4483],
+                description: 'Corporate HQ and major manufacturing facility'
+            },
+            {
+                name: 'Manufacturing Plant (Baddi, Himachal Pradesh)',
+                coords: [31.9566, 76.7922],
+                description: 'Key formulation manufacturing unit'
+            },
+            {
+                name: 'R&D Center (Hyderabad)',
+                coords: [17.4416, 78.4497],
+                description: 'Primary R&D center'
+            }
+        ];
+        locations.forEach(loc => {
+            const marker = L.circleMarker(loc.coords, {
+                radius: 8,
+                color: '#ff78c8',
+                fillColor: '#ff78c8',
+                fillOpacity: 0.7
+            }).addTo(map);
+            marker.bindPopup(`<b>${loc.name}</b><br>${loc.description}`);
+        });
+
+        // Tooltip display for map (not interactive but a placeholder for dynamic interactions)
+        // Additional interactions can be added similarly to charts.
+
+        // Resize map and relevant charts when window size changes. Plotly charts resize automatically.
+        window.addEventListener('resize', () => {
+            map.invalidateSize();
+            capitalChart.resize();
+            ratioChart.resize();
+            trendChart.resize();
+        });
+
+        // Navigation scroll behavior and active class toggle
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const text = e.target.textContent.trim();
+                const mapping = {
+                    'Overview': 'capital-card',
+                    'Financials': 'trends-card',
+                    'Geography': 'map-card',
+                    'Ratios': 'ratio-card',
+                    'Trends': 'growth-card'
+                };
+                const targetId = mapping[text];
+                if (targetId) {
+                    document.getElementById(targetId).scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                // Update active link styles
+                document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                e.target.classList.add('active');
+            });
+        });
+    </script>
+
+<script id="premium-theme-script">
+(function(){ // particles
+  const c=document.getElementById('particles'); if(!c) return; const ctx=c.getContext('2d');
+  function resize(){ c.width=innerWidth; c.height=innerHeight; }
+  addEventListener('resize', resize); resize();
+  const N=90, p=[]; for(let i=0;i<N;i++){ p.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*2+0.6,vx:(Math.random()-0.5)*0.35,vy:(Math.random()-0.5)*0.35});}
+  (function loop(){ ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='rgba(255,255,255,.75)'; for(const a of p){ a.x+=a.vx; a.y+=a.vy; if(a.x<0||a.x>c.width) a.vx*=-1; if(a.y<0||a.y>c.height) a.vy*=-1; ctx.beginPath(); ctx.arc(a.x,a.y,a.r,0,Math.PI*2); ctx.fill(); } requestAnimationFrame(loop);}());
+})();
+(function(){ // 3D tilt hover
+  const cards=document.querySelectorAll('.card');
+  cards.forEach(card=>{
+    card.addEventListener('mousemove', (e)=>{
+      const r=card.getBoundingClientRect(); const x=e.clientX-r.left, y=e.clientY-r.top;
+      const rx=((y/r.height)-0.5)*8, ry=((x/r.width)-0.5)*-8;
+      card.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+    });
+    card.addEventListener('mouseleave', ()=>{ card.style.transform=''; });
+  });
+})();
+</script>
+
+</body>
+</html>
